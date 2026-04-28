@@ -1,0 +1,72 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Arial', 'fontSize': '26px'}}}%%
+flowchart TD
+    subgraph Incoming [ ВХОДЯЩИЕ ОБРАЩЕНИЯ ]
+        direction LR
+        Call[Входящий звонок] --> Answer[Ответ ≤ 2 гудков]
+        MissedCall[Пропущенный звонок] --> CallBack[Перезвон ≤ 10 мин]
+        CallBack --> Answer
+        
+        EmailSource[Почта perm@vostok.ru] --> Branch1[Письмо на почту филиала]
+        EmailSource --> Branch2[Лид с сайта через ЦО]
+        EmailSource --> Branch3[Форма обратной связи на сайте]
+        
+        Site2GIS1[Сайт vostok.ru] --> MessLead[Сообщение в мессенджере Макс]
+        Site2GIS2[Приложение 2GIS] --> MessLead
+    end
+
+    subgraph Identification [ ИДЕНТИФИКАЦИЯ ]
+        direction TB
+        Answer --> B2C_check{Розничный клиент B2C?}
+        B2C_check -->|Да| Retail[Розничный клиент B2C]
+        Retail --> RetailStore[Розничный магазин]
+        Retail --> OnlineStore[Интернет-магазин]
+        B2C_check -->|Нет| IdentifyB2B[Клиент идентифицирован B2B]
+        Retail --- IdentifyB2B
+        
+        Branch1 --> Reply15_1[Ответ филиала за 15 минут]
+        Branch2 --> Reply15_2[Ответ филиала за 15 минут]
+        Branch3 --> Reply15_3[Ответ филиала за 15 минут]
+        Reply15_1 --> IdentifyB2B
+        Reply15_2 --> IdentifyB2B
+        Reply15_3 --> IdentifyB2B
+        
+        MessLead --> ReplyMess[Ответ в мессенджере за 15 минут]
+        ReplyMess --> IdentifyB2B
+        
+        IdentifyB2B --> Qualification{Тип клиента?}
+        Qualification -->|Новый| NewLead[Квалификация потребности]
+        Qualification -->|Действующий| ExistingClient[Определение цели обращения]
+        Qualification -->|Не определён| Probe[Уточнить, поиск в CRM]
+        Probe --> Qualification
+    end
+
+    subgraph Process [ ПРОЦЕСС ]
+        direction TB
+        NewLead --> Offer[КП + счёт + подбор<br>за 15 минут]
+        Offer --> FollowUp[Контроль получения и оплаты]
+        FollowUp --> TransferNew[Передать менеджеру]
+        
+        ExistingClient --> CanSolve{Может решить координатор?}
+        CanSolve -->|Да| Solve[Консультация, отправка, заказ]
+        CanSolve -->|Нет| TransferWeb[Тёплая передача<br>менеджеру интернет-магазина]
+        Solve --> CRM_ExistClient[Занести в CRM]
+        TransferWeb --> CRM_ExistClient
+    end
+
+    subgraph Result [ РЕЗУЛЬТАТ ]
+        direction TB
+        TransferNew --> CRM_NewLead[Занести в CRM]
+        CRM_ExistClient --> Report[Формирование отчёта<br>о проделанной работе]
+        CRM_NewLead --> Report
+    end
+
+    subgraph Outbound [ ЛИДОГЕНЕРАЦИЯ ]
+        direction TB
+        Search[Работа с базой<br>и открытыми источниками] --> Eval[Первичная оценка потенциала<br>и принадлежности]
+        Eval --> QualLead{Лид перспективен?}
+        QualLead -->|Да| TransferLead[Передача в коммерческий отдел<br>с заполненной карточкой]
+        QualLead -->|Нет| RejectLead[Фиксация причины отклонения]
+        TransferLead --> CRM_Lead[Внесение в CRM]
+        RejectLead --> CRM_Lead
+        CRM_Lead --> Report
+    end
